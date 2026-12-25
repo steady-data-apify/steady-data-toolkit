@@ -1,0 +1,26 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.steady-data-apify/steady-data",
+  "title": "Steady Data tools (via Apify)",
+  "description": "PDF text, website tech, contacts, domain checks, bulk API calls. Paid per result, via Apify.",
+  "version": "1.0.0",
+  "websiteUrl": "https://apify.com/steady_data",
+  "repository": {
+    "url": "https://github.com/steady-data-apify/steady-data-toolkit",
+    "source": "github"
+  },
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://mcp.apify.com/?tools=steady_data/pdf-text-extractor,steady_data/website-tech-detector,steady_data/website-contact-finder,steady_data/domain-availability-checker,steady_data/api-request-runner",
+      "headers": [
+        {
+          "name": "Authorization",
+          "description": "Bearer YOUR_APIFY_TOKEN. Optional in clients that support signing in to Apify.",
+          "isRequired": false,
+          "isSecret": true
+        }
+      ]
+    }
+  ]
+}
