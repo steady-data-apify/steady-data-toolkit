@@ -1,0 +1,396 @@
+{
+  "name": "Fill in missing emails and phone numbers for company websites with Apify",
+  "nodes": [
+    {
+      "id": "668702456",
+      "name": "Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -760,
+        -420
+      ],
+      "parameters": {
+        "content": "## Fill in missing emails and phone numbers for a company list\n\n**Who it's for:** sales, recruiting and local-business teams that have company websites but no contact details, for example from Google Maps.\n\n**How it works**\n1. Once a week, or when you run it, the workflow reads the companies in an n8n data table that have not been checked yet.\n2. Their websites go to one Apify run, which reads the home, contact and about pages.\n3. The email, phone, social links and a status are saved in the same row. A checked row is not sent again.\n\n**Set up (about 5 minutes)**\n1. Create a data table named `companies` with these text columns: `website`, `email`, `phone`, `socials`, `status`, `checkedAt`. Add your websites and leave the rest empty.\n2. In **Find contacts on the websites**, create a Header Auth credential. Name: `Authorization`. Value: `Bearer` followed by a space and your Apify API token.\n3. Check the values in **Settings**, then run it once by hand.\n\n**Cost:** uses Website Contact Finder, a paid Apify tool made by the author of this template. $1.00 per 1,000 websites with an email or phone number (December 2026). Other websites are free. `maxCostUsd` stops a run at your limit.",
+        "width": 440,
+        "height": 740,
+        "color": 4
+      }
+    },
+    {
+      "id": "256404834",
+      "name": "Note: pick rows",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -280,
+        -160
+      ],
+      "parameters": {
+        "content": "## 1. Pick companies that need contacts\nOnly rows with an empty `status` are read. Change the table name, batch size and default phone country in **Settings**. Keep batches at 100 or less, because one run must finish within 5 minutes.",
+        "width": 680,
+        "height": 480,
+        "color": 7
+      }
+    },
+    {
+      "id": "470599795",
+      "name": "Note: find and save",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        440,
+        -160
+      ],
+      "parameters": {
+        "content": "## 2. Find contacts and save them\nOnly contacts that a company publishes on its own website are returned. If a site blocks the visit, the reason is saved in `status`. Clear `status` to try a row again.\n\nFollow the rules that apply to you, such as GDPR or CAN-SPAM, before you contact anyone.",
+        "width": 880,
+        "height": 480,
+        "color": 7
+      }
+    },
+    {
+      "id": "414800166",
+      "name": "Every Monday at 8:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -240,
+        20
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "triggerAtDay": [
+                1
+              ],
+              "triggerAtHour": 8
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "507237033",
+      "name": "Run by hand",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -240,
+        180
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "213947038",
+      "name": "Settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -40,
+        100
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a",
+              "name": "tableName",
+              "type": "string",
+              "value": "companies"
+            },
+            {
+              "id": "b",
+              "name": "companiesPerRun",
+              "type": "number",
+              "value": 100
+            },
+            {
+              "id": "c",
+              "name": "maxCostUsd",
+              "type": "number",
+              "value": 0.2
+            },
+            {
+              "id": "d",
+              "name": "defaultCountry",
+              "type": "string",
+              "value": "US"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "955136937",
+      "name": "Get unchecked companies",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        160,
+        100
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "={{ $('Settings').first().json.tableName }}"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "status",
+              "condition": "isEmpty"
+            },
+            {
+              "keyName": "website",
+              "condition": "isNotEmpty"
+            }
+          ]
+        },
+        "returnAll": false,
+        "limit": "={{ $json.companiesPerRun }}"
+      }
+    },
+    {
+      "id": "790339912",
+      "name": "Put websites in one list",
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        480,
+        100
+      ],
+      "parameters": {
+        "fieldsToAggregate": {
+          "fieldToAggregate": [
+            {
+              "fieldToAggregate": "website"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "369747879",
+      "name": "Find contacts on the websites",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        700,
+        100
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/steady_data~website-contact-finder/run-sync-get-dataset-items",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "maxTotalChargeUsd",
+              "value": "={{ $('Settings').first().json.maxCostUsd }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ websites: $json.website, defaultCountry: $('Settings').first().json.defaultCountry }) }}",
+        "options": {
+          "timeout": 310000
+        }
+      }
+    },
+    {
+      "id": "607724443",
+      "name": "Match results to rows",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        920,
+        100
+      ],
+      "parameters": {
+        "jsCode": "// Pairs every row of this batch with its result, so that duplicates and\n// different spellings (www, https, spaces) are all marked as checked.\nconst key = (s) => String(s ?? '').trim().toLowerCase()\n  .replace(/^https?:\\/\\//, '').replace(/^www\\./, '').replace(/\\/+$/, '');\n\nconst results = new Map($input.all().map((item) => [key(item.json.input), item.json]));\n\nreturn $('Get unchecked companies').all().map((row) => ({\n  json: {\n    ...(results.get(key(row.json.website)) ?? { success: false, error: 'no result returned' }),\n    rowId: row.json.id,\n  },\n}));"
+      }
+    },
+    {
+      "id": "32244929",
+      "name": "Save contacts and status",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1140,
+        100
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "={{ $('Settings').first().json.tableName }}"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $json.rowId }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "email": "={{ $json.primaryEmail ?? '' }}",
+            "phone": "={{ $json.primaryPhone ?? '' }}",
+            "socials": "={{ Object.values($json.socials ?? {}).flat().join(', ') }}",
+            "status": "={{ !$json.success ? 'failed: ' + $json.error : ($json.primaryEmail || $json.primaryPhone) ? 'found' : 'no contacts published' }}",
+            "checkedAt": "={{ $now.toISO() }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "email",
+              "displayName": "email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "phone",
+              "displayName": "phone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "socials",
+              "displayName": "socials",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "checkedAt",
+              "displayName": "checkedAt",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "Every Monday at 8:00": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run by hand": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settings": {
+      "main": [
+        [
+          {
+            "node": "Get unchecked companies",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get unchecked companies": {
+      "main": [
+        [
+          {
+            "node": "Put websites in one list",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Put websites in one list": {
+      "main": [
+        [
+          {
+            "node": "Find contacts on the websites",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find contacts on the websites": {
+      "main": [
+        [
+          {
+            "node": "Match results to rows",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Match results to rows": {
+      "main": [
+        [
+          {
+            "node": "Save contacts and status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
