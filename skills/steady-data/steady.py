@@ -2,8 +2,8 @@
 """Small command line client for five Apify tools. Needs Python 3.8+ and nothing else.
 
   export APIFY_TOKEN=...            free account: https://console.apify.com/settings/integrations
-  python3 steady.py pdf URL [URL...]           PDF to Markdown
-  python3 steady.py tech SITE [SITE...]        what a website is built with
+  python3 steady.py files URL [URL...]         download files, or all files of a web page
+  python3 steady.py clean URL [URL...]         merge CSV, Excel or Google Sheets links, remove equal rows
   python3 steady.py contacts SITE [SITE...]    public emails and phone numbers
   python3 steady.py domains DOMAIN [DOMAIN...] availability, registrar and expiry date
   python3 steady.py curl "curl 'https://...'"  run a curl command in the cloud
@@ -14,8 +14,8 @@ import argparse, csv, json, os, sys, urllib.error, urllib.parse, urllib.request
 
 API = "https://api.apify.com/v2/"
 TOOLS = {
-    "pdf": ("pdf-text-extractor", "pdfUrls"),
-    "tech": ("website-tech-detector", "websites"),
+    "files": ("bulk-file-downloader", "links"),
+    "clean": ("dataset-cleaner", "tableUrls"),
     "contacts": ("website-contact-finder", "websites"),
     "domains": ("domain-availability-checker", "domains"),
     "curl": ("api-request-runner", "curlCommands"),
@@ -81,9 +81,9 @@ def main():
     if a.csv:
         write_csv(rows, a.csv)
         print(f"{len(rows)} rows saved to {a.csv}")
-    elif a.tool == "pdf":
+    elif a.tool == "files":
         for row in rows:
-            print(row.get("text") or f"{row.get('url')}: {row.get('error')}")
+            print(row.get("fileUrl") or f"{row.get('url')}: {row.get('error')}")
     else:
         print(json.dumps(rows, indent=2, ensure_ascii=False))
 
